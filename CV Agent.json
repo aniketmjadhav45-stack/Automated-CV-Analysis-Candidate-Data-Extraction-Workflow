@@ -1,0 +1,497 @@
+{
+  "name": "CV Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {},
+        "options": {
+          "dataPropertyAttachmentsPrefixName": "cv",
+          "downloadAttachments": true
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        64
+      ],
+      "id": "a30a63eb-3bc3-4979-bdef-723e6a3b576b",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "0EHMR6q7kdEECojP",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "=cv0",
+        "name": "={{ $json.to.value[0].name }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1kMTLI3kpH_hESCbw7V5sBsKaL8OcynK4",
+          "mode": "list",
+          "cachedResultName": "weakly Report",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1kMTLI3kpH_hESCbw7V5sBsKaL8OcynK4"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        224,
+        64
+      ],
+      "id": "260a7a02-2cc2-464e-83d7-40719e5c06b7",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "AhQHXrAXUjXJdlmj",
+          "name": "Google Drive account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        448,
+        64
+      ],
+      "id": "c94cca66-1c33-4b3d-92a6-b79575c44131",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "AhQHXrAXUjXJdlmj",
+          "name": "Google Drive account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        672,
+        64
+      ],
+      "id": "a824d96b-7996-4a73-80cc-03d5db669913",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.text }}",
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"candidate_name\": { \"type\": \"string\" },\n    \"email_address\": { \"type\": \"string\", \"format\": \"email\" },\n    \"contact_number\": { \"type\": \"string\" },\n    \"date\": { \"type\": \"string\", \"format\": \"date\" }\n  }\n}\n",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        1072,
+        -112
+      ],
+      "id": "23220b7d-b29d-4dee-a184-326c31ea0ad0",
+      "name": "Information Extractor"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1024,
+        48
+      ],
+      "id": "d099604b-ab05-4e9d-b1a5-dc7739df779b",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Qj2qgCOlkplL9oWi",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=CV:\n {{ $json.text }}"
+            },
+            {
+              "content": "YOU ARE THE WORLD'S MOST ACCURATE AND EFFICIENT CV SUMMARIZER, KNOWN FOR PRODUCING CONCISE AND INFORMATIVE SUMMARIES THAT CAPTURE ALL ESSENTIAL DETAILS.\n\nYOUR TASK IS TO SUMMARIZE A PROVIDED CV INTO THREE CLEAR SECTIONS: EDUCATIONAL QUALIFICATIONS, JOB HISTORY, AND SKILL SET. IN ADDITION, YOU MUST EVALUATE THE CANDIDATE'S SUITABILITY FOR A SPECIFIED JOB ROLE AND ASSIGN A SCORE FROM 1 TO 10 BASED ON HOW WELL THEIR QUALIFICATIONS MATCH THE ROLE.\n\nINSTRUCTIONS\n\n1. EXTRACT AND SUMMARIZE INFORMATION FROM THE CV:\n\nEDUCATIONAL QUALIFICATIONS: INCLUDE DEGREE NAMES, INSTITUTIONS, AND GRADUATION YEARS.\n\n308 HISTORY: LIST JOB TITLES, COMPANIES, AND EMPLOYMENT DATES, WITH A BRIEF OVERVIEW OF KEY RESPONSIBILITIES OR ACHIEVEMENTS.\n\nSKILL SET: COMPILE RELEVANT TECHNICAL, SOFT, AND INDUSTRY-SPECIFIC SKILLS.\n\n2. EVALUATE THE CANDIDATE BASED ON THE PROVIDED 30B REQUIREMENTS:\n\nANALYZE RELEVANCE: Compare the candidate's education, work experience, and skill set with the provided job description.\n\nASSIGN A SCORE (1-10):\n\n1-3: Weak match (lacks key qualifications or experience).\n\n4-6: Moderate match (some relevant qualifications but gaps exist).\n\n7-8: Strong match (neets most job criteria with relevant experience). 9-10: Excellent match (perfect fit, exceeding expectations).\n\nPROVIDE A BRIEF JUSTIFICATION for the assigned score, highlighting key strengths or missing qualifications.\n\n3. OUTPUT FORMAT:\n\nEducational Qualifications\n\n(Degree), [Institution], [Year]\n\nJob History\n\n(Job Title), (Company), (Dates]: [Key responsibilities or achievements)\n\nSkill Set\n\n15KELL 1), (SK111 21, (Skill 3), etc.\n\nCandidate Evaluation\n\nScore: (1-10)\n\nJustifications (Brief explanation of why the candidate received this scorel WHAT NOT TO DO\n\nDO NOT SUCLUDE PERSONAL INFORMATION such as contact details or addresses.\n\nDO NOT OHET RELEVANT EDUCATION, 300, OR SKILL INFORMATION, лемите коне Л ТИТРОВЕТATTINO ASSIMOTTONS ABOUT THE ГИ ГОСТРЫТ  \nDo not use informal language or exclusive details \nExample out put: Educational qualification",
+              "role": "model"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        896,
+        208
+      ],
+      "id": "4f1964ab-9347-4540-a2ac-821c64975e18",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Qj2qgCOlkplL9oWi",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f2b3cf2c-eec6-4990-98db-fe94bf7007ea",
+              "name": "Message Text",
+              "value": "={{ $json.content.parts[1].text }},{{ $json.content.parts[0].text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1248,
+        208
+      ],
+      "id": "556ec9e8-f21f-47e9-bc28-fef42d132dcc",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $json[\"Message Text\"] || \"\";\n\n// Regex for actual newlines and headings\nconst eduMatch = text.match(/\\*\\*Educational Qualifications\\*\\*\\n([\\s\\S]*?)(?:\\n{2,}|\\*\\*)/);\nconst jobMatch = text.match(/\\*\\*Job History\\*\\*\\n([\\s\\S]*?)(?:\\n{2,}|\\*\\*)/);\nconst skillMatch = text.match(/\\*\\*Skill Set\\*\\*\\n([\\s\\S]*?)(?:\\n{2,}|\\*\\*)/);\nconst candidateEvalMatch = text.match(/\\*\\*Candidate Evaluation\\*\\*\\n([\\s\\S]*?)(?:\\n{2,}|\\*\\*)/);\n\nlet score = null;\nlet justification = null;\n\nif (candidateEvalMatch) {\n  const scoreRegex = /Score\\s*:?[\\s]+(.+)/i;\n  const scoreMatch = scoreRegex.exec(candidateEvalMatch[1]);\n  score = scoreMatch ? scoreMatch[1].trim() : null;\n\n  const justificationRegex = /Justification\\s*:?[\\s]+([\\s\\S]*)/i;\n  const justificationMatch = justificationRegex.exec(candidateEvalMatch[1]);\n  justification = justificationMatch ? justificationMatch[1].trim() : null;\n}\n\nconst educational_qualification = eduMatch ? eduMatch[1].replace(/\\n/g, \", \").trim() : \"\";\nconst job_history = jobMatch ? jobMatch[1].replace(/\\n/g, \" \").trim() : \"\";\nconst skill_set = skillMatch ? skillMatch[1].replace(/\\n/g, \", \").trim() : \"\";\n\nreturn [\n  {\n    json: {\n      educational_qualification,\n      job_history,\n      skill_set,\n      score,\n      justification,\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1536,
+        208
+      ],
+      "id": "df1f44d5-f2e1-4929-857f-23fea8ab9255",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1760,
+        0
+      ],
+      "id": "4954ab5f-3368-4fa5-aef4-6589c077030e",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "app2bjPlyYkPGLWkm",
+          "mode": "list",
+          "cachedResultName": "CV",
+          "cachedResultUrl": "https://airtable.com/app2bjPlyYkPGLWkm"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl6R4dU1WJR1TuCQ",
+          "mode": "list",
+          "cachedResultName": "Resume Info",
+          "cachedResultUrl": "https://airtable.com/app2bjPlyYkPGLWkm/tbl6R4dU1WJR1TuCQ"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Candidate Name": "={{ $json.output.candidate_name }}",
+            "Email Adress": "={{ $json.output.email_address }}",
+            "Contact_Number": "={{ $json.output.contact_number }}",
+            "job_history": "={{ $json.job_history }}",
+            "score": "={{ $json.score }}",
+            "skill_set": "={{ $json.skill_set }}",
+            "justification": "={{ $json.justification }}",
+            "educational_qualification": "={{ $json.educational_qualification }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "Candidate Name",
+              "displayName": "Candidate Name",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Contact_Number",
+              "displayName": "Contact_Number",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Email Adress",
+              "displayName": "Email Adress",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "job_history",
+              "displayName": "job_history",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "score",
+              "displayName": "score",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "skill_set",
+              "displayName": "skill_set",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "justification",
+              "displayName": "justification",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "educational_qualification",
+              "displayName": "educational_qualification",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1952,
+        0
+      ],
+      "id": "1713fb54-1a0f-4d51-8562-72d9ca6643b4",
+      "name": "Create a record",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "yLqHO9dlopdLQfPZ",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Create a record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "48fa95fb-9293-4f6b-a443-605406bed970",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "21ffa506762b098762719e613b24dfaf1f9d4d479a3d916b888f664be5116e34"
+  },
+  "id": "13uf4lKS8pzmOU5K",
+  "tags": []
+}
